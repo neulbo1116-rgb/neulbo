@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>오늘의 3가지 루틴</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Noto Sans KR -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Canvas Confetti (완료 축하 효과용) -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'media', // 시스템 다크모드 자동 감지
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans KR"', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen flex items-center justify-center p-4 transition-colors duration-300">
+
+    <!-- 메인 컨테이너 -->
+    <main class="w-full max-w-md bg-white dark:bg-slate-800 rounded-3xl shadow-xl border border-slate-100 dark:border-slate-700/60 overflow-hidden transition-all">
+        
+        <!-- 상단 헤더 영역 -->
+        <header class="p-6 pb-4 bg-gradient-to-br from-indigo-500 to-purple-600 text-white">
+            <div class="flex justify-between items-start mb-4">
+                <div>
+                    <p id="current-date" class="text-indigo-100 text-sm font-medium tracking-wide">2026년 12월 2일 수요일</p>
+                    <h1 class="text-2xl font-bold mt-1 tracking-tight">오늘의 핵심 루틴 3</h1>
+                </div>
+                <!-- 연속 달성 일수 배지 -->
+                <div class="bg-white/20 backdrop-blur-sm px-3 py-1.5 rounded-2xl flex items-center gap-1.5 shadow-sm" title="연속 100% 달성 일수">
+                    <span class="text-lg">🔥</span>
+                    <span id="streak-count" class="font-bold text-sm">0일 연속</span>
+                </div>
+            </div>
+
+            <!-- 진행률 바 영역 -->
+            <div class="mt-4">
+                <div class="flex justify-between text-xs font-medium text-indigo-100 mb-1.5">
+                    <span id="status-message">오늘도 한 걸음씩 나아가요!</span>
+                    <span id="progress-text">0 / 3 (0%)</span>
+                </div>
+                <div class="w-full bg-black/20 rounded-full h-2.5 overflow-hidden">
+                    <div id="progress-bar" class="bg-white h-2.5 rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
+                </div>
+            </div>
+        </header>
+
+        <!-- 루틴 리스트 영역 -->
+        <section class="p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">체크리스트</h2>
+                <button id="edit-mode-btn" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-900/30 transition-colors">
+                    루틴 수정
+                </button>
+            </div>
+
+            <!-- 루틴 아이템 3개가 렌더링될 컨테이너 -->
+            <div id="routine-list" class="space-y-3">
+                <!-- JavaScript로 동적 생성됨 -->
+            </div>
+
+            <!-- 완료 축하 배너 (모두 완료 시 표시) -->
+            <div id="all-done-banner" class="hidden mt-6 p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800/50 text-center transition-all">
+                <p class="text-emerald-700 dark:text-emerald-300 font-bold text-base">🎉 오늘의 루틴을 모두 완료했습니다!</p>
+                <p class="text-emerald-600 dark:text-emerald-400 text-xs mt-1">정말 대단해요! 내일도 이 흐름을 이어가보세요.</p>
+            </div>
+        </section>
+
+        <!-- 하단 컨트롤 영역 -->
+        <footer class="px-6 py-4 bg-slate-50 dark:bg-slate-800/80 border-t border-slate-100 dark:border-slate-700/60 flex justify-between items-center">
+            <span class="text-xs text-slate-400 dark:text-slate-500">매일 자정에 자동 초기화됩니다</span>
+            <button id="reset-today-btn" class="text-xs font-medium text-slate-500 hover:text-rose-500 dark:text-slate-400 dark:hover:text-rose-400 transition-colors flex items-center gap-1 py-1 px-2 rounded-lg hover:bg-slate-200/50 dark:hover:bg-slate-700/50">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                오늘 체크 초기화
+            </button>
+        </footer>
+    </main>
+
+    <!-- 커스텀 알림 토스트 (alert 대체용) -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-800 dark:bg-slate-700 text-white text-sm px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+        메시지
+    </div>
+
+    <!-- 루틴 수정 모달 -->
+    <div id="edit-modal" class="fixed inset-0 bg-black/50 backdrop-blur-xs hidden items-center justify-center p-4 z-40">
+        <div class="bg-white dark:bg-slate-800 rounded-3xl w-full max-w-sm p-6 shadow-2xl border border-slate-100 dark:border-slate-700">
+            <h3 class="text-lg font-bold mb-1">매일 루틴 3가지 설정</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-5">꾸준히 실천할 핵심 습관 3가지를 적어주세요.</p>
+            
+            <form id="edit-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">루틴 1</label>
+                    <input type="text" id="input-routine-0" required maxlength="30" placeholder="예: 아침 물 한 잔 마시기" 
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-sm focus:outline-hidden focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">루틴 2</label>
+                    <input type="text" id="input-routine-1" required maxlength="30" placeholder="예: 독서 20분 하기" 
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-sm focus:outline-hidden focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">루틴 3</label>
+                    <input type="text" id="input-routine-2" required maxlength="30" placeholder="예: 스트레칭 및 운동 30분" 
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-sm focus:outline-hidden focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <div class="flex gap-2 pt-2">
+                    <button type="button" id="cancel-edit-btn" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-sm font-semibold hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors">
+                        취소
+                    </button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition-colors shadow-md shadow-indigo-500/20">
+                        저장하기
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 매일 루틴 3 체크 앱 로직
+         * LocalStorage를 사용하여 데이터를 영구 보관하며, 날짜 변경을 감지해 자동 초기화합니다.
+         */
+
+        const STORAGE_KEY = 'daily_routine_3_data';
+
+        // 기본 초기 데이터 구조
+        const defaultState = {
+            routines: [
+                { id: 0, text: '아침 기상 후 물 한 잔 마시기 💧', completed: false },
+                { id: 1, text: '하루 20분 책 읽기 📚', completed: false },
+                { id: 2, text: '가벼운 산책 또는 스트레칭 🏃', completed: false }
+            ],
+            lastActiveDate: getTodayString(),
+            streak: 0,
+            lastCompletedDate: null
+        };
+
+        let appState = loadState();
+
+        // 오늘 날짜 문자열 반환 (YYYY-MM-DD)
+        function getTodayString() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // 어제 날짜 문자열 반환 (연속 일수 계산용)
+        function getYesterdayString() {
+            const yesterday = new Date();
+            yesterday.setDate(yesterday.getDate() - 1);
+            const year = yesterday.getFullYear();
+            const month = String(yesterday.getMonth() + 1).padStart(2, '0');
+            const day = String(yesterday.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // 한글 날짜 포맷팅
+        function formatKoreanDate() {
+            const now = new Date();
+            const options = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
+            return now.toLocaleDateString('ko-KR', options);
+        }
+
+        // 로컬 스토리지에서 상태 불러오기 및 날짜 변경 처리
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (!saved) return { ...defaultState };
+
+                const parsed = JSON.parse(saved);
+                const today = getTodayString();
+                const yesterday = getYesterdayString();
+
+                // 날짜가 바뀌었다면 체크 상태 초기화
+                if (parsed.lastActiveDate !== today) {
+                    // 어제 완료하지 못했다면 연속 달성일 초기화
+                    if (parsed.lastCompletedDate !== yesterday) {
+                        parsed.streak = 0;
+                    }
+                    parsed.routines = parsed.routines.map(r => ({ ...r, completed: false }));
+                    parsed.lastActiveDate = today;
+                    saveState(parsed);
+                }
+                return parsed;
+            } catch (e) {
+                console.error('데이터 로드 실패:', e);
+                return { ...defaultState };
+            }
+        }
+
+        // 로컬 스토리지에 상태 저장
+        function saveState(state = appState) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.error('데이터 저장 실패:', e);
+                showToast('저장에 실패했습니다. 브라우저 저장 공간을 확인해주세요.');
+            }
+        }
+
+        // 토스트 메시지 표시 함수
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.remove('opacity-0');
+            toast.classList.add('opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0');
+            }, 2500);
+        }
+
+        // 루틴 체크 토글 함수
+        function toggleRoutine(id) {
+            const routine = appState.routines.find(r => r.id === id);
+            if (!routine) return;
+
+            const wasAllCompleted = appState.routines.every(r => r.completed);
+            routine.completed = !routine.completed;
+
+            const isNowAllCompleted = appState.routines.every(r => r.completed);
+            const today = getTodayString();
+
+            // 3개 모두 완료된 순간 처리
+            if (!wasAllCompleted && isNowAllCompleted) {
+                if (appState.lastCompletedDate !== today) {
+                    appState.streak += 1;
+                    appState.lastCompletedDate = today;
+                }
+                triggerConfetti();
+            } else if (wasAllCompleted && !isNowAllCompleted) {
+                // 완료 취소 시 오늘 달성한 스트릭 원복
+                if (appState.lastCompletedDate === today && appState.streak > 0) {
+                    appState.streak -= 1;
+                    appState.lastCompletedDate = getYesterdayString(); // 임시 보정
+                }
+            }
+
+            saveState();
+            render();
+        }
+
+        // 축하 폭죽 효과
+        function triggerConfetti() {
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 70,
+                    spread: 60,
+                    origin: { y: 0.6 }
+                });
+            }
+        }
+
+        // 화면 렌더링 함수
+        function render() {
+            // 날짜 및 스트릭 업데이트
+            document.getElementById('current-date').textContent = formatKoreanDate();
+            document.getElementById('streak-count').textContent = `${appState.streak}일 연속`;
+
+            // 진행률 계산
+            const completedCount = appState.routines.filter(r => r.completed).length;
+            const totalCount = appState.routines.length;
+            const percentage = Math.round((completedCount / totalCount) * 100);
+
+            document.getElementById('progress-text').textContent = `${completedCount} / ${totalCount} (${percentage}%)`;
+            document.getElementById('progress-bar').style.width = `${percentage}%`;
+
+            // 상태 메시지 업데이트
+            const statusMsg = document.getElementById('status-message');
+            const banner = document.getElementById('all-done-banner');
+
+            if (completedCount === 0) {
+                statusMsg.textContent = '오늘의 첫 루틴을 시작해보세요!';
+                banner.classList.add('hidden');
+            } else if (completedCount === 1) {
+                statusMsg.textContent = '좋은 시작이에요! 두 개 남았어요.';
+                banner.classList.add('hidden');
+            } else if (completedCount === 2) {
+                statusMsg.textContent = '거의 다 왔어요! 마지막 하나!';
+                banner.classList.add('hidden');
+            } else {
+                statusMsg.textContent = '완벽한 하루입니다! 최고예요 ✨';
+                banner.classList.remove('hidden');
+            }
+
+            // 루틴 리스트 렌더링
+            const listContainer = document.getElementById('routine-list');
+            listContainer.innerHTML = '';
+
+            appState.routines.forEach((routine, index) => {
+                const itemBtn = document.createElement('button');
+                itemBtn.type = 'button';
+                itemBtn.onclick = () => toggleRoutine(routine.id);
+
+                // 완료 여부에 따른 스타일 분기
+                const baseClasses = 'w-full text-left p-4 rounded-2xl border transition-all duration-200 flex items-center gap-4 group active:scale-[0.98]';
+                const stateClasses = routine.completed
+                    ? 'bg-indigo-50/70 dark:bg-indigo-950/40 border-indigo-200 dark:border-indigo-800/60'
+                    : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-600 shadow-xs';
+
+                itemBtn.className = `${baseClasses} ${stateClasses}`;
+
+                // 체크박스 아이콘 영역
+                const checkCircleClass = routine.completed
+                    ? 'bg-indigo-600 border-indigo-600 text-white scale-105'
+                    : 'border-slate-300 dark:border-slate-600 group-hover:border-indigo-400 text-transparent';
+
+                // 텍스트 스타일
+                const textClass = routine.completed
+                    ? 'line-through text-slate-400 dark:text-slate-500 font-normal'
+                    : 'text-slate-700 dark:text-slate-200 font-medium';
+
+                itemBtn.innerHTML = `
+                    <div class="w-7 h-7 rounded-full border-2 flex items-center justify-center shrink-0 transition-all duration-200 ${checkCircleClass}">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+                        </svg>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <span class="text-xs font-bold text-indigo-500 dark:text-indigo-400 block mb-0.5">ROUTINE 0${index + 1}</span>
+                        <p class="text-base truncate transition-colors ${textClass}">${escapeHtml(routine.text)}</p>
+                    </div>
+                `;
+
+                listContainer.appendChild(itemBtn);
+            });
+        }
+
+        // XSS 방지를 위한 HTML 이스케이프
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // 이벤트 리스너 등록
+        document.addEventListener('DOMContentLoaded', () => {
+            render();
+
+            const editModal = document.getElementById('edit-modal');
+            const editBtn = document.getElementById('edit-mode-btn');
+            const cancelEditBtn = document.getElementById('cancel-edit-btn');
+            const editForm = document.getElementById('edit-form');
+            const resetTodayBtn = document.getElementById('reset-today-btn');
+
+            // 수정 모달 열기
+            editBtn.addEventListener('click', () => {
+                appState.routines.forEach((r, idx) => {
+                    document.getElementById(`input-routine-${idx}`).value = r.text;
+                });
+                editModal.classList.remove('hidden');
+                editModal.classList.add('flex');
+            });
+
+            // 수정 모달 닫기
+            cancelEditBtn.addEventListener('click', () => {
+                editModal.classList.add('hidden');
+                editModal.classList.remove('flex');
+            });
+
+            // 모달 바깥 영역 클릭 시 닫기
+            editModal.addEventListener('click', (e) => {
+                if (e.target === editModal) {
+                    editModal.classList.add('hidden');
+                    editModal.classList.remove('flex');
+                }
+            });
+
+            // 루틴 수정 저장
+            editForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                appState.routines.forEach((r, idx) => {
+                    const newText = document.getElementById(`input-routine-${idx}`).value.trim();
+                    if (newText) {
+                        r.text = newText;
+                    }
+                });
+                saveState();
+                render();
+                editModal.classList.add('hidden');
+                editModal.classList.remove('flex');
+                showToast('루틴이 수정되었습니다.');
+            });
+
+            // 오늘 체크 초기화 버튼
+            resetTodayBtn.addEventListener('click', () => {
+                const hasChecked = appState.routines.some(r => r.completed);
+                if (!hasChecked) {
+                    showToast('이미 모든 항목이 초기화되어 있습니다.');
+                    return;
+                }
+
+                const wasAllCompleted = appState.routines.every(r => r.completed);
+                if (wasAllCompleted && appState.streak > 0) {
+                    appState.streak -= 1;
+                    appState.lastCompletedDate = null;
+                }
+
+                appState.routines.forEach(r => r.completed = false);
+                saveState();
+                render();
+                showToast('오늘의 체크 기록이 초기화되었습니다.');
+            });
+        });
+    </script>
+</body>
+</html>
